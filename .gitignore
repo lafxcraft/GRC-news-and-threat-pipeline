@@ -1,0 +1,8 @@
+get# secrets
+.env
+
+# python
+__pycache__/
+venv/
+.venv/
+*.log
