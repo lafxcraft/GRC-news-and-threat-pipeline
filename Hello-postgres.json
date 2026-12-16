@@ -1,0 +1,64 @@
+{
+  "name": "Hello-postgres",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "84c8d087-ff1f-47ba-817b-5c8a3255c889",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT now() AS server_time,\ncurrent_database() AS db,\ncurrent_user AS who;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "67759c99-85f9-4e99-809f-d3c0996c3196",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "pvkypNUcO0UEh93o",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5e0e199-9fc5-4856-b875-1c9529c2298d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5633d3af5f1e2dbcffa5030d7f58f048f98a2d50c150ab8ac940608922dc66af"
+  },
+  "nodeGroups": [],
+  "id": "S3i4SoGQIhjiYurx",
+  "tags": []
+}
