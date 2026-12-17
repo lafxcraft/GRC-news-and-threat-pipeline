@@ -1,0 +1,140 @@
+{
+  "name": "RSS ingest",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d4b47bf1-888d-4d63-a8c8-2ef10833b72e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n{ json: { url: 'https://www.cisa.gov/cybersecurity-advisories/all.xml' } },\n{ json: { url: 'https://www.bleepingcomputer.com/feed/' } },\n{ json: { url: 'https://feeds.feedburner.com/TheHackersNews' } },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fc032e3d-cf86-4e8f-8a90-cebbf9416cc9",
+      "name": "Feed list"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e2279dfe-7c6b-4537-a3eb-d1e0e4bb3bcc",
+      "name": "RSS Read",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n.filter(i => i.json.link && i.json.title)\n.map(i => ({ json: {\nsource: i.json.link.split('/')[2],\ntitle: i.json.title.trim(),\nlink: i.json.link.trim(),\npublished_at: i.json.isoDate || '',\nsummary: (i.json.contentSnippet || '').slice(0, 1000),\n}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "20a44ad2-6db2-4cbd-ae71-23ccd56d424e",
+      "name": "Clean articles"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO raw_articles (source, title, link, published_at, summary)\nVALUES ($1, $2, $3, NULLIF($4, '')::timestamptz, $5)\nON CONFLICT (link) DO NOTHING\nRETURNING id;\n",
+        "options": {
+          "queryReplacement": "={{ [$json.source, $json.title, $json.link, $json.published_at, $json.summary] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        896,
+        0
+      ],
+      "id": "bc2db629-ed6c-433d-aa54-3e1ab032a15b",
+      "name": "Save to postgres",
+      "credentials": {
+        "postgres": {
+          "id": "pvkypNUcO0UEh93o",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Feed list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feed list": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Clean articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean articles": {
+      "main": [
+        [
+          {
+            "node": "Save to postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "42d17580-e07b-4b02-8258-2d356089dffd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5633d3af5f1e2dbcffa5030d7f58f048f98a2d50c150ab8ac940608922dc66af"
+  },
+  "nodeGroups": [],
+  "id": "Dj6PzZMd8CHe6BDd",
+  "tags": []
+}
