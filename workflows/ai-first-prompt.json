@@ -1,0 +1,116 @@
+{
+  "name": "ai-first-prompt",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f10beed3-84ad-45c2-ba3b-66b8c83a20a2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Run Once for All Items, JavaScript\nconst AI = {\n  url: 'https://api.groq.com/openai/v1/'\n     + 'chat/completions',\n  model: 'openai/gpt-oss-20b',\n};\nreturn [{ json: {\n  ...AI,\n  system: 'You are a concise GRC assistant.',\n  user: 'In one sentence, what is a risk register?',\n}}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "dd20fdab-1c37-492a-9f01-8cb4202695a7",
+      "name": "Build prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: $json.model,\n  temperature: 0.6,\n  max_completion_tokens: 1024,\n  messages: [\n    { role: 'system', content: $json.system },\n    { role: 'user', content: $json.user }\n  ]\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "366fabb7-aa3f-44c8-ae29-d39ad8a81c59",
+      "name": "Ask the AI",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "rQDZOexbJbR8AwIv",
+          "name": "Groq API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code node: Read answer\nconst src = $('Build prompt').all();\nreturn $input.all().map((i, k) => ({ json: {\n  question: src[k].json.user,\n  answer: i.json\n    .choices[0].message.content.trim(),\n  tokens: i.json.usage.total_tokens,\n}}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d8c52970-9e68-4358-b681-5e74c387a471",
+      "name": "Read answer"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build prompt": {
+      "main": [
+        [
+          {
+            "node": "Ask the AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the AI": {
+      "main": [
+        [
+          {
+            "node": "Read answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d5d00f90-d378-491f-b67b-64a33775b500",
+  "meta": {
+    "instanceId": "0da1238f09fa95ed77db1251a1631907131fb1899b77bb02737a6481686b107c"
+  },
+  "nodeGroups": [],
+  "id": "URPqrfWlj1RN7cfE",
+  "tags": []
+}
